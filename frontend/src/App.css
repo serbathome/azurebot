@@ -174,7 +174,7 @@ body {
   color: #9ca3af;
 }
 
-input {
+textarea {
   flex: 1;
   border: none;
   background: none;
@@ -182,13 +182,20 @@ input {
   font-size: 19px;
   color: #202123;
   padding: 10px;
+  resize: none;
+  min-height: 24px;
+  max-height: 72px;
+  overflow-y: auto;
+  font-family: inherit;
+  line-height: 1.4;
+  field-sizing: content;
 }
 
-input::placeholder {
+textarea::placeholder {
   color: #8e8ea0;
 }
 
-input:disabled {
+textarea:disabled {
   color: #8e8ea0;
 }
 

@@ -79,12 +79,18 @@ function App() {
         
         <form className="input-form" onSubmit={sendMessage}>
           <div className="input-container">
-            <input
-              type="text"
+            <textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  sendMessage(e);
+                }
+              }}
               placeholder="Ask anything"
               disabled={isLoading}
+              rows={1}
             />
             <button type="submit" className="icon-button send" disabled={isLoading || !input.trim()}>
               <span>⬆</span>
