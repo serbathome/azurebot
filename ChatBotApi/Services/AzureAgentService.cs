@@ -10,13 +10,12 @@ using Microsoft.Extensions.Options;
 
 namespace ChatBotApi.Services;
 
-public class AzureAgentService : IAgentService, IDisposable
+public class AzureAgentService : IAgentService
 {
     private readonly AgentConfiguration _configuration;
     private readonly ILogger<AzureAgentService> _logger;
     private readonly AIProjectClient _projectClient;
     private readonly ProjectResponsesClient _responseClient;
-    private bool _disposed;
 
     public AzureAgentService(IOptions<AgentConfiguration> configuration, ILogger<AzureAgentService> logger)
     {
@@ -50,7 +49,6 @@ public class AzureAgentService : IAgentService, IDisposable
             
             return new ChatResponse
             {
-                Thread = string.Empty,
                 Message = responseText
             };
         }
@@ -92,15 +90,5 @@ public class AzureAgentService : IAgentService, IDisposable
         }
         
         _logger.LogInformation("Azure AI configuration validated successfully");
-    }
-
-    public void Dispose()
-    {
-        if (_disposed)
-            return;
-            
-        _logger.LogDebug("Disposing Azure Agent Service");
-        _disposed = true;
-        GC.SuppressFinalize(this);
     }
 }

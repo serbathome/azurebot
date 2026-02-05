@@ -1,15 +1,10 @@
 namespace ChatBotApi.Models;
 
 /// <summary>
-/// Represents a chat response with a thread ID and message.
+/// Represents a chat response with a message.
 /// </summary>
 public class ChatResponse
 {
-    /// <summary>
-    /// The unique identifier for the conversation thread.
-    /// </summary>
-    public string Thread { get; set; } = string.Empty;
-
     /// <summary>
     /// The response message from the agent.
     /// </summary>

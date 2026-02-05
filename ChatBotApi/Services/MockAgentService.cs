@@ -34,7 +34,6 @@ public class MockAgentService : IAgentService
         _logger.LogInformation("Mock agent sending response: {Response}", responseMessage);
         return new ChatResponse
         {
-            Thread = string.Empty,
             Message = responseMessage
         };
     }
