@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import './App.css';
+import config from './config';
 
 function App() {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-
-  const API_URL = "https://backend.icyforest-8d63be1c.germanywestcentral.azurecontainerapps.io/";
 
   const sendMessage = async (e) => {
     e.preventDefault();
@@ -21,7 +20,7 @@ function App() {
     setIsLoading(true);
 
     try {
-      const response = await fetch(`${API_URL}/api/chat`, {
+      const response = await fetch(`${config.API_URL}/api/chat`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
