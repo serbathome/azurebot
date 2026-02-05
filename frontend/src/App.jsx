@@ -49,8 +49,9 @@ function App() {
   };
 
   return (
-    <div className="app">
-      <div className="chat-container">
+    <div className="scroll-wrapper">
+      <div className="app">
+        <div className="chat-container">
         {messages.length === 0 ? (
           <div className="welcome">
             <h1>What do you want to know about Azure?</h1>
@@ -90,6 +91,7 @@ function App() {
             </button>
           </div>
         </form>
+        </div>
       </div>
     </div>
   );

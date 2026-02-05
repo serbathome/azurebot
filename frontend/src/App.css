@@ -13,6 +13,11 @@ body {
   background-color: #ffffff;
 }
 
+.scroll-wrapper {
+  height: 100vh;
+  overflow-y: auto;
+}
+
 .app {
   display: flex;
   flex-direction: column;
@@ -46,7 +51,6 @@ body {
 
 .messages {
   flex: 1;
-  overflow-y: auto;
   padding: 20px 0;
   display: flex;
   flex-direction: column;
