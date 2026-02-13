@@ -9,14 +9,32 @@ function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [conversationId, setConversationId] = useState(null);
   const messagesEndRef = useRef(null);
+  const lastAssistantRef = useRef(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const scrollToLastAssistant = () => {
+    lastAssistantRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   useEffect(() => {
-    scrollToBottom();
-  }, [messages, isLoading]);
+    if (messages.length === 0) return;
+    
+    const lastMessage = messages[messages.length - 1];
+    if (lastMessage.role === 'assistant') {
+      scrollToLastAssistant();
+    } else {
+      scrollToBottom();
+    }
+  }, [messages]);
+
+  useEffect(() => {
+    if (isLoading) {
+      scrollToBottom();
+    }
+  }, [isLoading]);
 
   const startConversation = async () => {
     try {
@@ -119,7 +137,11 @@ function App() {
         ) : (
           <div className="messages">
             {messages.map((msg, index) => (
-              <div key={index} className={`message ${msg.role}`}>
+              <div 
+                key={index} 
+                className={`message ${msg.role}`}
+                ref={msg.role === 'assistant' && index === messages.length - 1 ? lastAssistantRef : null}
+              >
                 <div className="message-content">
                   <ReactMarkdown>{msg.content}</ReactMarkdown>
                 </div>
