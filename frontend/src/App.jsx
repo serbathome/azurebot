@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import ReactMarkdown from 'react-markdown';
 import './App.css';
 import config from './config';
@@ -8,6 +8,15 @@ function App() {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [conversationId, setConversationId] = useState(null);
+  const messagesEndRef = useRef(null);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages, isLoading]);
 
   const startConversation = async () => {
     try {
@@ -92,19 +101,17 @@ function App() {
   return (
     <div className="scroll-wrapper">
       <div className="app">
-        <div className="chat-container">
         {messages.length > 0 && (
-          <div className="chat-header">
-            <button 
-              type="button" 
-              className="new-chat-button" 
-              onClick={startNewChat}
-              disabled={isLoading}
-            >
-              + New Chat
-            </button>
-          </div>
+          <button 
+            type="button" 
+            className="new-chat-button" 
+            onClick={startNewChat}
+            disabled={isLoading}
+          >
+            New chat
+          </button>
         )}
+        <div className="chat-container">
         {messages.length === 0 ? (
           <div className="welcome">
             <h1>What do you want to know about Azure?</h1>
@@ -127,6 +134,7 @@ function App() {
                 </div>
               </div>
             )}
+            <div ref={messagesEndRef} />
           </div>
         )}
         
