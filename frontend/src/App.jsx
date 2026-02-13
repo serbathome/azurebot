@@ -7,6 +7,34 @@ function App() {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [conversationId, setConversationId] = useState(null);
+
+  const startConversation = async () => {
+    try {
+      const response = await fetch(`${config.API_URL}/api/chat/conversation/start`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to start conversation');
+      }
+
+      const data = await response.json();
+      setConversationId(data.conversationId);
+      return data.conversationId;
+    } catch (error) {
+      console.error('Error starting conversation:', error);
+      return null;
+    }
+  };
+
+  const startNewChat = () => {
+    setConversationId(null);
+    setMessages([]);
+  };
 
   const sendMessage = async (e) => {
     e.preventDefault();
@@ -20,12 +48,21 @@ function App() {
     setIsLoading(true);
 
     try {
+      // Start a new conversation if we don't have one
+      let currentConversationId = conversationId;
+      if (!currentConversationId) {
+        currentConversationId = await startConversation();
+      }
+
       const response = await fetch(`${config.API_URL}/api/chat`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ message: userMessage }),
+        body: JSON.stringify({ 
+          message: userMessage,
+          conversationId: currentConversationId
+        }),
       });
 
       if (!response.ok) {
@@ -33,6 +70,11 @@ function App() {
       }
 
       const data = await response.json();
+      
+      // Update conversation ID from response if provided
+      if (data.conversationId) {
+        setConversationId(data.conversationId);
+      }
       
       // Add assistant message to chat
       setMessages(prev => [...prev, { role: 'assistant', content: data.message }]);
@@ -51,6 +93,18 @@ function App() {
     <div className="scroll-wrapper">
       <div className="app">
         <div className="chat-container">
+        {messages.length > 0 && (
+          <div className="chat-header">
+            <button 
+              type="button" 
+              className="new-chat-button" 
+              onClick={startNewChat}
+              disabled={isLoading}
+            >
+              + New Chat
+            </button>
+          </div>
+        )}
         {messages.length === 0 ? (
           <div className="welcome">
             <h1>What do you want to know about Azure?</h1>

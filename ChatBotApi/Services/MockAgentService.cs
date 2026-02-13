@@ -8,6 +8,7 @@ public class MockAgentService : IAgentService
 {
     private readonly AgentConfiguration _configuration;
     private readonly ILogger<MockAgentService> _logger;
+    private static readonly HashSet<string> _activeConversations = new();
     private static readonly string[] _mockResponses = new[]
     {
         "I'm a mock agent. I received your message: '{0}'",
@@ -25,17 +26,37 @@ public class MockAgentService : IAgentService
 
     public async Task<ChatResponse> SendMessageAsync(ChatRequest request, CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Mock agent received message: {Message}", request.Message);
+        _logger.LogInformation("Mock agent received message: {Message} (conversation: {ConversationId})", 
+            request.Message, request.ConversationId ?? "(none)");
+        
         if (_configuration.MockResponseDelayMs > 0)
         {
             await Task.Delay(_configuration.MockResponseDelayMs, cancellationToken);
         }
+        
         var responseMessage = GenerateMockResponse(request.Message);
         _logger.LogInformation("Mock agent sending response: {Response}", responseMessage);
+        
         return new ChatResponse
         {
-            Message = responseMessage
+            Message = responseMessage,
+            ConversationId = request.ConversationId
         };
+    }
+
+    public Task<string> StartConversationAsync(CancellationToken cancellationToken = default)
+    {
+        var conversationId = $"mock-conv-{Guid.NewGuid():N}";
+        _activeConversations.Add(conversationId);
+        _logger.LogInformation("Mock agent created conversation: {ConversationId}", conversationId);
+        return Task.FromResult(conversationId);
+    }
+
+    public Task DeleteConversationAsync(string conversationId, CancellationToken cancellationToken = default)
+    {
+        _activeConversations.Remove(conversationId);
+        _logger.LogInformation("Mock agent deleted conversation: {ConversationId}", conversationId);
+        return Task.CompletedTask;
     }
 
     private string GenerateMockResponse(string userMessage)
