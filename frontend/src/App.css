@@ -15,23 +15,34 @@ body {
 
 .scroll-wrapper {
   height: 100vh;
+  height: 100dvh;
   overflow-y: auto;
+  scrollbar-gutter: stable;
 }
 
 .app {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  min-height: 100%;
   max-width: 800px;
   margin: 0 auto;
   padding: 20px;
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+}
+
+@media (max-width: 768px) {
+  .app {
+    padding: 12px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
 }
 
 .chat-container {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  flex: 1;
   justify-content: space-between;
+  min-height: 0;
 }
 
 .new-chat-button {
@@ -87,10 +98,11 @@ body {
 
 .messages {
   flex: 1;
-  padding: 20px 0;
+  padding: 20px 0 20px 0;
   display: flex;
   flex-direction: column;
   gap: 24px;
+  padding-bottom: 100px;
 }
 
 .message {
@@ -158,8 +170,32 @@ body {
 .input-form {
   position: sticky;
   bottom: 0;
-  background-color: #ffffff;
-  padding: 20px 0;
+  z-index: 10;
+  flex-shrink: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.8) 13%,
+    rgba(255, 255, 255, 1) 25%,
+    rgba(255, 255, 255, 1) 100%
+  );
+  padding: 40px 0 20px 0;
+  margin-left: -20px;
+  margin-right: -20px;
+  padding-left: 20px;
+  padding-right: 20px;
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+}
+
+@media (max-width: 768px) {
+  .input-form {
+    padding: 32px 0 12px 0;
+    margin-left: -12px;
+    margin-right: -12px;
+    padding-left: 12px;
+    padding-right: 12px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
 }
 
 .input-container {
@@ -235,22 +271,40 @@ textarea:disabled {
   color: #8e8ea0;
 }
 
-/* Scrollbar styling */
-.messages::-webkit-scrollbar {
-  width: 6px;
+/* Scrollbar styling - desktop only, hidden by default, visible on hover */
+@media (min-width: 769px) {
+  .scroll-wrapper::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  .scroll-wrapper::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scroll-wrapper::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 4px;
+  }
+
+  .scroll-wrapper:hover::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.2);
+  }
+
+  .scroll-wrapper::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 0, 0, 0.4);
+  }
 }
 
-.messages::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.messages::-webkit-scrollbar-thumb {
-  background: #d1d5db;
-  border-radius: 3px;
-}
-
-.messages::-webkit-scrollbar-thumb:hover {
-  background: #9ca3af;
+/* Hide scrollbar on mobile */
+@media (max-width: 768px) {
+  .scroll-wrapper::-webkit-scrollbar {
+    display: none;
+  }
+  
+  .scroll-wrapper {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
 }
 
 /* Markdown styling */
