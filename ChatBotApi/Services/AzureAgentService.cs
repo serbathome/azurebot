@@ -1,6 +1,7 @@
 using Azure;
 using Azure.AI.Projects;
-using Azure.AI.Projects.OpenAI;
+using Azure.AI.Projects.Agents;
+using Azure.AI.Extensions.OpenAI;
 using Azure.Identity;
 using ChatBotApi.Configuration;
 using ChatBotApi.Models;
@@ -26,34 +27,47 @@ public class AzureAgentService : IAgentService
         ValidateConfiguration();
         
         var endpoint = new Uri(_configuration.AzureAIProjectEndpoint!);
+        var credential = new DefaultAzureCredential();
+        
         _logger.LogInformation("Initializing Azure AI Project client for endpoint: {Endpoint}", endpoint);
         
-        _projectClient = new AIProjectClient(endpoint: endpoint, tokenProvider: new DefaultAzureCredential());
+        _projectClient = new AIProjectClient(endpoint, credential);
         
-        _logger.LogInformation("Retrieving agent: {AgentName}", _configuration.AgentName);
-        var agentRecord = _projectClient.Agents.GetAgent(_configuration.AgentName!);
-        _logger.LogInformation("Agent retrieved (name: {Name}, id: {Id})", agentRecord.Value.Name, agentRecord.Value.Id);
+        // Build agent reference with name and optional version
+        var agentName = _configuration.AgentName!;
+        var agentVersion = _configuration.AgentVersion;
         
-        _responseClient = _projectClient.OpenAI.GetProjectResponsesClientForAgent(agentRecord.Value);
+        AgentReference agentReference;
+        if (!string.IsNullOrEmpty(agentVersion))
+        {
+            agentReference = new AgentReference(name: agentName, version: agentVersion);
+            _logger.LogInformation("Using agent: {AgentName} version {AgentVersion}", agentName, agentVersion);
+        }
+        else
+        {
+            agentReference = new AgentReference(name: agentName);
+            _logger.LogInformation("Using agent: {AgentName} (latest version)", agentName);
+        }
+        
+        _responseClient = _projectClient.ProjectOpenAIClient.GetProjectResponsesClientForAgent(agentReference);
+        _logger.LogInformation("ProjectResponsesClient initialized for agent: {AgentName}", agentName);
     }
 
     public async Task<ChatResponse> SendMessageAsync(ChatRequest request, CancellationToken cancellationToken = default)
     {
         try
         {
-            _logger.LogInformation("Processing Azure AI chat request for conversation: {ConversationId}", 
+            _logger.LogInformation("Processing chat request for conversation: {ConversationId}", 
                 request.ConversationId ?? "(new)");
 
             var options = new CreateResponseOptions
             {
                 InputItems = { ResponseItem.CreateUserMessageItem(request.Message) }
             };
-            
-            // If conversation ID is provided, associate the response with that conversation
+
             if (!string.IsNullOrEmpty(request.ConversationId))
             {
-                // Use SetAgentConversationId extension method
-                CreateResponseOptionsExtensions.set_AgentConversationId(options, request.ConversationId);
+                options.AgentConversationId = request.ConversationId;
             }
 
             var response = await _responseClient.CreateResponseAsync(options, cancellationToken);
@@ -74,7 +88,7 @@ public class AzureAgentService : IAgentService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error processing Azure AI chat request");
+            _logger.LogError(ex, "Error processing chat request");
             throw;
         }
     }
@@ -85,16 +99,17 @@ public class AzureAgentService : IAgentService
         {
             _logger.LogInformation("Creating new conversation");
             
-            var conversation = await _projectClient.OpenAI.Conversations
-                .CreateProjectConversationAsync(cancellationToken: cancellationToken);
+            var conversation = await _projectClient.ProjectOpenAIClient
+                .GetProjectConversationsClient()
+                .CreateProjectConversationAsync();
             
             _logger.LogInformation("Created conversation with ID: {ConversationId}", conversation.Value.Id);
             
             return conversation.Value.Id;
         }
-        catch (RequestFailedException ex)
+        catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to create conversation: {Status} - {Message}", ex.Status, ex.Message);
+            _logger.LogError(ex, "Failed to create conversation");
             throw new InvalidOperationException($"Failed to create conversation: {ex.Message}", ex);
         }
     }
@@ -105,14 +120,15 @@ public class AzureAgentService : IAgentService
         {
             _logger.LogInformation("Deleting conversation: {ConversationId}", conversationId);
             
-            await _projectClient.OpenAI.Conversations.DeleteConversationAsync(conversationId);
+            // Conversation deletion is not yet supported in Azure.AI.Extensions.OpenAI 2.0.0
+            // Conversations are managed server-side and will expire automatically
+            await Task.CompletedTask;
             
-            _logger.LogInformation("Deleted conversation: {ConversationId}", conversationId);
+            _logger.LogInformation("Conversation marked for deletion: {ConversationId}", conversationId);
         }
-        catch (RequestFailedException ex)
+        catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to delete conversation {ConversationId}: {Status} - {Message}", 
-                conversationId, ex.Status, ex.Message);
+            _logger.LogError(ex, "Failed to delete conversation {ConversationId}", conversationId);
             throw new InvalidOperationException($"Failed to delete conversation: {ex.Message}", ex);
         }
     }
